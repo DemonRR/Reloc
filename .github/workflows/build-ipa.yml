@@ -42,27 +42,28 @@ jobs:
 
       # MFi 凭据通过 Secrets 注入，绝不进仓库。
       # 未配置也能构建，但产物运行时会在 0xAA00 鉴权失败。
-      - name: Inject MFi credentials
+      - name: Resolve MFi credentials
         env:
           P7B_B64: ${{ secrets.MFI_CERT_P7B_BASE64 }}
           PK8_B64: ${{ secrets.MFI_IDENTITY_PK8_BASE64 }}
         run: |
           mkdir -p Reloc/Resources/MFi
-          # 用 openssl 解码，避免 BSD base64 的 -d / -D 差异
-          if [ -n "$P7B_B64" ]; then
+          # 优先级 1：仓库内已提交的凭据文件（私有仓库模式）
+          # 优先级 2：从 Secrets 解码（公开仓库模式）
+          if [ -s Reloc/Resources/MFi/certificate.p7b ] && [ -s Reloc/Resources/MFi/identity.pk8 ]; then
+            echo "来源: 仓库内文件"
+          elif [ -n "$P7B_B64" ] && [ -n "$PK8_B64" ]; then
             printf '%s' "$P7B_B64" | openssl base64 -d -A > Reloc/Resources/MFi/certificate.p7b
-            echo "certificate.p7b: $(stat -f%z Reloc/Resources/MFi/certificate.p7b) B (期望 607)"
-          else
-            echo "::warning::未配置 MFI_CERT_P7B_BASE64 —— 产物将无法通过 0xAA00 鉴权"
-          fi
-          if [ -n "$PK8_B64" ]; then
             printf '%s' "$PK8_B64" | openssl base64 -d -A > Reloc/Resources/MFi/identity.pk8
-            echo "identity.pk8: $(stat -f%z Reloc/Resources/MFi/identity.pk8) B (期望 67)"
+            echo "来源: GitHub Secrets"
           else
-            echo "::warning::未配置 MFI_IDENTITY_PK8_BASE64 —— 产物将无法通过 0xAA00 鉴权"
+            echo "::error::没有可用凭据 —— 仓库内无文件，且未配置 Secrets"
+            exit 1
           fi
-          # 解码后立即自检，凭据有问题在这一步就暴露，不用等 8 分钟
-          python3 scripts/verify-ipa.py --self-check-creds Reloc/Resources/MFi || true
+          echo "certificate.p7b: $(stat -f%z Reloc/Resources/MFi/certificate.p7b) B (期望 607)"
+          echo "identity.pk8:    $(stat -f%z Reloc/Resources/MFi/identity.pk8) B (期望 67)"
+          # 编译前自检：格式 / 曲线 / 私钥与叶子配对，有问题立刻失败
+          python3 scripts/verify-ipa.py --self-check-creds Reloc/Resources/MFi
 
       - name: Generate Xcode project
         run: xcodegen generate
