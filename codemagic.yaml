@@ -1,0 +1,105 @@
+# Codemagic CI 配置 —— 免费额度 500 分钟/月 macOS，无需本地 Mac
+# 用法：codemagic.io 登录 → 连接 GitHub 仓库 DemonRR/Reloc → 添加两个环境变量（见下）
+#
+# 必需的环境变量（Environment variables，勾选 Secure）：
+#   MFI_CERT_P7B_BASE64     = certificate.p7b 的 base64（单行）
+#   MFI_IDENTITY_PK8_BASE64 = identity.pk8 的 base64（单行）
+#
+# 生成方式（Windows）：
+#   [Convert]::ToBase64String([IO.File]::ReadAllBytes("certificate.p7b"))
+#   [Convert]::ToBase64String([IO.File]::ReadAllBytes("identity.pk8"))
+
+workflows:
+  reloc-ios:
+    name: Reloc Unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      vars:
+        SCHEME: Reloc
+    scripts:
+      - name: 环境信息
+        script: |
+          set -e
+          xcodebuild -version
+          xcode-select -p
+          sw_vers
+
+      - name: 安装 XcodeGen
+        script: |
+          set -e
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: 还原 MFi 凭据
+        script: |
+          set -e
+          mkdir -p Reloc/Resources/MFi
+          if [ -n "$MFI_CERT_P7B_BASE64" ] && [ -n "$MFI_IDENTITY_PK8_BASE64" ]; then
+            printf '%s' "$MFI_CERT_P7B_BASE64"     | openssl base64 -d -A > Reloc/Resources/MFi/certificate.p7b
+            printf '%s' "$MFI_IDENTITY_PK8_BASE64" | openssl base64 -d -A > Reloc/Resources/MFi/identity.pk8
+            echo "来源: Codemagic 环境变量"
+          elif [ -s Reloc/Resources/MFi/certificate.p7b ] && [ -s Reloc/Resources/MFi/identity.pk8 ]; then
+            echo "来源: 仓库内文件"
+          else
+            echo "没有可用凭据：未配置环境变量，仓库内也没有文件"
+            exit 1
+          fi
+          echo "certificate.p7b: $(stat -f%z Reloc/Resources/MFi/certificate.p7b) B (期望 607)"
+          echo "identity.pk8:    $(stat -f%z Reloc/Resources/MFi/identity.pk8) B (期望 67)"
+          python3 scripts/verify-ipa.py --self-check-creds Reloc/Resources/MFi
+
+      - name: 生成 Xcode 工程
+        script: |
+          set -e
+          xcodegen generate
+
+      - name: 编译（Release，不签名）
+        script: |
+          set -o pipefail
+          xcodebuild build \
+            -project Reloc.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            SWIFT_OPTIMIZATION_LEVEL=-O \
+            | tee build.log
+
+      - name: 打包未签名 IPA
+        script: |
+          set -e
+          APP="build/DerivedData/Build/Products/Release-iphoneos/Reloc.app"
+          [ -d "$APP" ] || { echo "未找到 $APP"; exit 1; }
+          rm -rf build/Payload && mkdir -p build/Payload
+          ditto "$APP" build/Payload/Reloc.app
+          (cd build && zip -qry Reloc-unsigned.ipa Payload)
+          ls -lh build/Reloc-unsigned.ipa
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+
+      - name: 验包
+        script: |
+          set -e
+          python3 scripts/verify-ipa.py build/Reloc-unsigned.ipa \
+            --known-p7b Reloc/Resources/MFi/certificate.p7b \
+            --known-pk8 Reloc/Resources/MFi/identity.pk8
+
+    artifacts:
+      - build/Reloc-unsigned.ipa
+      - build.log
+
+    publishing:
+      email:
+        recipients:
+          - your@email.com
+        notify:
+          success: true
+          failure: true

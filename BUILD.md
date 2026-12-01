@@ -132,6 +132,24 @@ git push -u origin main
 > 注意：私有仓库 macOS Runner 按 10 倍计费，一次约 5-8 分钟 = 50-80 分钟额度。公开仓库免费无限。
 > 把含 MFi 凭据的仓库设为公开 = 凭据泄露。**凭据务必只走 Secrets，不要把文件提交进仓库。**
 
+### 路线 B2：Codemagic（GitHub macOS runner 拿不到时用这个）
+
+实测：GitHub Free 账号（`plan: None`）提交 `runs-on: macos-15` / `macos-14` 的任务会出现
+`runner_name` 为空、`steps: 0`、排队 15 分钟后被取消——即**账号没有 macOS runner 资格**，
+而同一账号的 `ubuntu-latest` 正常执行。此时改用 Codemagic（免费 500 分钟/月，含 macOS）：
+
+1. 打开 https://codemagic.io/ 用 GitHub 登录
+2. **Add application** → 选 `DemonRR/Reloc` → 框架选 **Other / iOS**
+3. 它会自动读取仓库根目录的 `codemagic.yaml`（已随仓库提供）
+4. **Environment variables** 里加两条（务必勾 **Secure**）：
+   - `MFI_CERT_P7B_BASE64`
+   - `MFI_IDENTITY_PK8_BASE64`
+   值与 GitHub Secrets 完全相同，取自 `F:\VibeCoding\_mfi_secrets\`
+5. **Start new build** → 选 `reloc-ios` 工作流
+6. 构建完成在 Artifacts 下载 `Reloc-unsigned.ipa`
+
+`codemagic.yaml` 里 `instance_type: mac_mini_m2` 如果免费额度不支持，改成默认（删掉该行）即可。
+
 ### 路线 C：云 Mac 租用
 
 | 服务 | 价格 | 特点 |
