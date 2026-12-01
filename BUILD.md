@@ -33,6 +33,36 @@
 
 `RLMFiSigner` 会校验：证书容器可解析、私钥可解析、私钥公钥与叶子证书公钥一致、叶子非 CA。任一不符直接初始化失败。
 
+### 编译 vs 运行：凭据到底影响哪一步
+
+| 环节 | 需要凭据 | 说明 |
+| :--- | :---: | :--- |
+| `xcodebuild` 编译 | ❌ | 凭据只是被拷进 App 包的资源，不参与编译 |
+| 生成 IPA | ❌ | 同上 |
+| App 启动、界面 | ❌ | 能正常打开 |
+| iAP2 握手 `SYN/ACK` | ❌ | 与凭据无关 |
+| 身份声明 `0x1D00/0x1D01` | ❌ | 与凭据无关 |
+| **MFi 鉴权 `0xAA00~0xAA05`** | **✅** | 缺凭据 → `0xAA04` |
+| **定位真正注入** | **✅** | 鉴权不过，`locationd` 不采纳 |
+
+**结论：没有凭据也能打包成功，但产出的 IPA 装上去只能看界面，定位不会生效。**
+
+### 凭据如何进入构建产物（不上传仓库）
+
+凭据不进 git 历史，而是通过 GitHub Actions Secrets 在构建时注入：
+
+```
+本地 Reloc/Resources/MFi/certificate.p7b
+  → base64 → 仓库 Secret: MFI_CERT_P7B_BASE64
+  → workflow 中 base64 -d 还原到 Reloc/Resources/MFi/
+  → xcodegen 以 type: folder 打包进 Bundle
+  → IPA 内 Payload/Reloc.app/MFi/certificate.p7b ✅
+```
+
+所以「最终 IPA 里一定有凭据」与「仓库里从来没有凭据」两件事同时成立。
+
+未配置 Secrets 时：workflow 会在 Inject 步骤打 `::warning::`，构建照常完成，IPA 照常上传，但最后的 **Verify package integrity** 步骤会以「缺少 MFi 凭据」判失败——这是刻意设计的门禁，避免把不可用的产物当成成品。
+
 ---
 
 ## 1. 路线选择

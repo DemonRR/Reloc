@@ -89,18 +89,22 @@ jobs:
           (cd build && zip -qry Reloc-unsigned.ipa Payload)
           ls -lh build/Reloc-unsigned.ipa
 
-      - name: Verify package integrity
-        run: |
-          python3 scripts/verify-ipa.py build/Reloc-unsigned.ipa \
-            --known-p7b Reloc/Resources/MFi/certificate.p7b \
-            --known-pk8 Reloc/Resources/MFi/identity.pk8
-
+      # 先上传产物，再验包：即使未配置 Secrets，也能拿到 IPA 验证编译链是否通
       - name: Upload IPA
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Reloc-unsigned-ipa
           path: build/Reloc-unsigned.ipa
           retention-days: 30
+          if-no-files-found: warn
+
+      # 严格门禁：含注入 / 缺凭据 / 凭据不配对 都会让本步骤失败
+      - name: Verify package integrity
+        run: |
+          python3 scripts/verify-ipa.py build/Reloc-unsigned.ipa \
+            --known-p7b Reloc/Resources/MFi/certificate.p7b \
+            --known-pk8 Reloc/Resources/MFi/identity.pk8
 
       - name: Upload build log on failure
         if: failure()
