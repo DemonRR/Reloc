@@ -177,12 +177,64 @@ def macho_report(data):
 SUSPICIOUS_PLIST = ('IPAPatch', 'Inject', 'Patch Tool', 'substrate', 'subetrate')
 BAD_DIR_PAT = re.compile(r'(InjectIPA|IPAInject|_dylibs|Frameworks/Inject)', re.I)
 
+def self_check_creds(dirpath):
+    """仅校验凭据目录：格式、曲线、私钥与叶子证书配对。"""
+    p7b_p = os.path.join(dirpath, 'certificate.p7b')
+    pk8_p = os.path.join(dirpath, 'identity.pk8')
+    print('=' * 70)
+    print(f'凭据自检: {dirpath}')
+    print('=' * 70)
+    if not os.path.exists(p7b_p) or not os.path.exists(pk8_p):
+        print('  [!] 缺少 certificate.p7b 或 identity.pk8')
+        return 1
+    p7b = open(p7b_p, 'rb').read()
+    pk8 = open(pk8_p, 'rb').read()
+    print(f'  certificate.p7b: {len(p7b)} B  sha256={hashlib.sha256(p7b).hexdigest()}')
+    print(f'  identity.pk8   : {len(pk8)} B  sha256={hashlib.sha256(pk8).hexdigest()}')
+    try:
+        certs = pkcs7_certs(p7b)
+        for c in certs:
+            ci = parse_cert(c)
+            print(f'    {"[CA]" if ci["is_ca"] else "[叶子]"} {ci["subject"]}')
+            print(f'          Issuer: {ci["issuer"]}')
+        ki = pkcs8_parse(pk8)
+        print(f'  私钥算法: {ki["alg_oid"]}  曲线: {ki["param_oid"]}')
+        if ki['param_oid'] != '1.2.840.10045.3.1.7':
+            print('  [!] 私钥不是 prime256v1'); return 1
+        if not ki['d'] or len(ki['d']) != 32:
+            print('  [!] 私钥标量长度异常'); return 1
+        Q = pmul(int.from_bytes(ki['d'], 'big'), (GX, GY))
+        matched = [c for c in certs if not parse_cert(c)['is_ca'] and parse_cert(c)['point'] == Q]
+        if len(matched) == 1:
+            print('  配对验证: 通过 (恰好 1 张叶子匹配)')
+            print('结论: 凭据可用')
+            print('=' * 70)
+            return 0
+        print(f'  [!] 配对失败: 匹配 {len(matched)} 张叶子（需恰好 1 张）')
+        print('=' * 70)
+        return 1
+    except Exception as e:
+        print(f'  [!] 解析失败: {e}')
+        print('=' * 70)
+        return 1
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('ipa')
+    ap.add_argument('ipa', nargs='?')
     ap.add_argument('--known-p7b')
     ap.add_argument('--known-pk8')
+    ap.add_argument('--self-check-creds', metavar='DIR',
+                    help='只校验指定目录下的 certificate.p7b / identity.pk8')
     args = ap.parse_args()
+
+    if args.self_check_creds:
+        return self_check_creds(args.self_check_creds)
+
+    if not args.ipa:
+        print('用法: verify-ipa.py <ipa> [--known-p7b F] [--known-pk8 F]')
+        print('      verify-ipa.py --self-check-creds <dir>')
+        return 2
 
     if not os.path.exists(args.ipa):
         print(f'找不到文件: {args.ipa}'); return 2
