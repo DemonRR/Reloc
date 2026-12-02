@@ -9,7 +9,6 @@
     <strong>中文</strong> · <a href="./README_en.md">English</a> · <a href="./README_ja.md">日本語</a> · <a href="./README_ar.md">العربية</a>
   </p>
   <p>
-    <a href="#停更说明"><img src="https://img.shields.io/badge/Status-Discontinued-6E7781?style=flat-square" height="20" /></a>
     <a href="#系统兼容性"><img src="https://img.shields.io/badge/Platform-iOS%20%7C%20iPadOS%2016.0%2B-0A84FF?style=flat-square" height="20" /></a>
     <a href="#从源码构建"><img src="https://img.shields.io/badge/Stack-Swift%20%7C%20ObjC-F05138?style=flat-square" height="20" /></a>
     <a href="#免责声明与许可证"><img src="https://img.shields.io/badge/License-AGPL--3.0-red?style=flat-square" height="20" /></a>
@@ -18,20 +17,13 @@
 
 ---
 
-## 停更说明
-
-> [!NOTE]
-> **本项目现已停止更新与维护。**
->
-> Reloc 始终免费开源且**仅限用于开发调试**，但因近期出现倒卖、灰黑产滥用及部分不可控原因，决定停止更新与维护，后续不再提供新版本发布、系统兼容适配及技术支持。也请大家注意甄别，切勿花钱购买，更请勿将本项目用于任何灰黑产或违法违规用途。
-
----
-
 ## 简介
 
 **Reloc** 是一款运行在 iPhone 与 iPad 本机的外设级定位模拟应用。应用直接通过系统 `CoreAccessories` 在本机创建虚拟外设连接与 iAP2 端点，完成 iAP2 链路同步、MFi-v3 鉴权及 NMEA-0183（`$GPGGA` / `$GPRMC`）报文流式下发，使系统以标准外设 GPS 身份接收实时坐标。
 
 **无需实体外设、无需电脑、无需设备配对文件、无需代理回环、VPN 或依赖 Wi-Fi**，蜂窝网络下同样可单机完成定位注入。
+
+> **项目状态**：Reloc 的核心功能开发已基本完结，后续不再计划大规模新增功能，仅视情况进行必要的缺陷修复或系统兼容性维护。
 
 ---
 
@@ -310,7 +302,7 @@ Reloc 最低支持 **iOS / iPadOS 16.0+**，不兼容 iOS 15（缺少所需系�
 <details>
 <summary><strong>14. 为什么在部分特定 App 中无法使用，或提交的 Issue 被直接关闭？</strong></summary>
 
-Reloc 仅面向外设定位通信协议研究、应用开发调试与常规测试场景，**不对任何涉及打卡、规避风控/规则校验或其他违反相关规定与目标平台条款的使用场景提供适配与支持，相关咨询或 Issue 反馈将一律不予处理并直接关闭**。此外，本项目现已停止更新与维护，不再处理新的 Issue 或提供技术支持，遇到使用问题请优先查阅本文档及上述常见问题自行排查。
+Reloc 仅面向外设定位通信协议研究、应用开发调试与常规测试场景，**不对任何涉及打卡、规避风控/规则校验或其他违反相关规定与目标平台条款的使用场景提供适配与支持，相关咨询或 Issue 反馈将一律不予处理并直接关闭**。反馈协议或应用本身的技术问题时，请先阅读本文档及上述常见问题，并附上设备型号、iOS 版本与协议日志。
 </details>
 
 ---
