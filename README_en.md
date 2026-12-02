@@ -9,6 +9,7 @@
     <a href="./README.md">中文</a> · <strong>English</strong> · <a href="./README_ja.md">日本語</a> · <a href="./README_ar.md">العربية</a>
   </p>
   <p>
+    <a href="#project-status"><img src="https://img.shields.io/badge/Status-Discontinued-6E7781?style=flat-square" height="20" /></a>
     <a href="#system-compatibility"><img src="https://img.shields.io/badge/Platform-iOS%20%7C%20iPadOS%2016.0%2B-0A84FF?style=flat-square" height="20" /></a>
     <a href="#building-from-source"><img src="https://img.shields.io/badge/Stack-Swift%20%7C%20ObjC-F05138?style=flat-square" height="20" /></a>
     <a href="#disclaimer--license"><img src="https://img.shields.io/badge/License-AGPL--3.0-red?style=flat-square" height="20" /></a>
@@ -17,13 +18,20 @@
 
 ---
 
+## Project Status
+
+> [!NOTE]
+> **This project is no longer updated or maintained.**
+>
+> Reloc has always been free, open source, and **strictly for development and debugging purposes only**. Due to unauthorized reselling, illicit / gray-market abuse, and certain uncontrollable factors, we have decided to discontinue updates and maintenance, and no future releases, OS compatibility adaptations, or technical support will be provided. Please stay cautious, do not pay anyone for this software, and do not use this project for any illicit, gray-market, or unlawful purposes.
+
+---
+
 ## Overview
 
 **Reloc** is a standalone, accessory-level GPS location simulator running natively on iPhone and iPad. Using the system `CoreAccessories` framework, Reloc creates a local virtual accessory connection and iAP2 endpoint directly on-device, completes iAP2 link synchronization and MFi-v3 authentication, and streams NMEA-0183 (`$GPGGA` / `$GPRMC`) sentences so iOS accepts live coordinates as a standard external GPS accessory.
 
 **No physical accessory, no PC/Mac, no device pairing file, no loopback proxy/VPN, and no Wi-Fi required** — location injection works completely standalone even over cellular data.
-
-> **Project Status**: Core feature development for Reloc is essentially complete. No major new features are planned going forward; updates will be limited to essential bug fixes and system compatibility maintenance as needed.
 
 ---
 
@@ -302,7 +310,7 @@ Reloc requires **iOS / iPadOS 16.0 or later** and does not support iOS 15 due to
 <details>
 <summary><strong>14. Why doesn't Reloc work in certain third-party apps, or why was my issue closed without response?</strong></summary>
 
-Reloc is strictly intended for accessory location protocol research, development debugging, and standard testing. **We do not support or adapt to check-in/attendance scenarios, risk-control or policy bypasses, or any use violating applicable rules or third-party terms — related inquiries or issues will not be handled and will be closed directly.** When reporting a genuine protocol or app bug, please read this README and the FAQ first and include your device model, iOS version, and protocol logs.
+Reloc is strictly intended for accessory location protocol research, development debugging, and standard testing. **We do not support or adapt to check-in/attendance scenarios, risk-control or policy bypasses, or any use violating applicable rules or third-party terms — related inquiries or issues will not be handled and will be closed directly.** Additionally, as this project is no longer updated or maintained, new issues and technical support requests will no longer be handled; please refer to this README and the FAQ above for self-troubleshooting.
 </details>
 
 ---
